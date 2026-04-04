@@ -21,14 +21,14 @@ export function setupMasqr(app) {
 
     if (req.cookies["refreshcheck"] !== "true") {
       res.cookie("refreshcheck", "true", { maxAge: 10000 })
-      MasqFail(req, res)
+      await MasqFail(req, res)
       return
     }
 
     if (!authheader) {
       res.setHeader("WWW-Authenticate", "Basic")
       res.status(401)
-      MasqFail(req, res)
+      await MasqFail(req, res)
       return
     }
 
@@ -51,10 +51,10 @@ export function setupMasqr(app) {
         return
       }
 
-      MasqFail(req, res)
+      await MasqFail(req, res)
     } catch (error) {
       console.error(error)
-      MasqFail(req, res)
+      await MasqFail(req, res)
     }
   })
 }
@@ -63,9 +63,11 @@ async function MasqFail(req, res) {
   if (!req.headers.host) {
     return
   }
+  if (!/^[a-zA-Z0-9.\-:]+$/.test(req.headers.host)) {
+    return
+  }
   const unsafeSuffix = req.headers.host + ".html"
-  const safeSuffix = path.normalize(unsafeSuffix).replace(/^(\.\.(\/|\\|$))+/, "")
-  const safeJoin = path.join(process.cwd() + "/Masqrd", safeSuffix)
+  const safeJoin = path.join(process.cwd(), "Masqrd", path.basename(unsafeSuffix))
   try {
     await fs.promises.access(safeJoin)
     const FailLocal = await fs.promises.readFile(safeJoin, "utf8")
